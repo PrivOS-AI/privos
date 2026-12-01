@@ -6,7 +6,10 @@ PrivOS is a self-hosted platform that runs AI agents against your company's mess
 
 Please do **not** open a public GitHub issue for a security problem.
 
-- Email **security@privos.ai**. You will get a human acknowledgement within **2 business days**.
+- Preferred: use GitHub private vulnerability reporting, the **Report a vulnerability** button on this repository's
+  Security tab (https://github.com/PrivOS-AI/privos/security/advisories/new). You will get a human acknowledgement on
+  the advisory within **2 business days**.
+- Or email **security@privos.ai**.
 - Include: affected component (hub, sandbox, installer, an MCP app), version (`versions.json` `stackVersion` or the image tag), steps to reproduce, impact, and a proof of concept if you have one.
 
 We do not run a paid bounty programme today. We credit reporters in the release notes of the fix unless you ask us not to.
@@ -18,9 +21,13 @@ bundle and your own upgrade, so the two have separate targets.
 
 | Severity (CVSS v3.1) | PrivOS Cloud and managed workspaces | Self-hosted bundle | Communication |
 |---|---|---|---|
-| Critical (9.0+) | Fixed release rolled out within **72 hours** of confirmation | Published within **7 days** of the fix | Security advisory + email to registered self-hosted operators |
+| Critical (9.0+) | Fixed release rolled out within **72 hours** of confirmation | Published within **7 days** of the fix | Security advisory |
 | High (7.0–8.9) | Within **7 days** | Within **14 days** | Security advisory |
 | Medium / Low | Next scheduled release, at most **30 days** | Next bundle, at most **30 days** | Release notes |
+
+Security fixes are announced through GitHub Security Advisories for this repository
+(https://github.com/PrivOS-AI/privos/security/advisories) and in the release notes. Watch the repository
+(Watch → Custom → Releases) to be notified of each release.
 
 Coordinated disclosure: we ask for **90 days** from the report before public disclosure, or sooner once a fix is released, whichever comes first.
 
