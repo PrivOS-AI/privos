@@ -512,11 +512,25 @@ cosign_keyed() {
 
 file_mode() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"; }
 
-# Prerequisites for any non---check run. A dry run checks the files only and
-# never opens the key; --yes also proves the host key pairs with the
-# committed cosign.pub, before anything is pushed.
+# The sign/attest flags below (--tlog-upload=false, no signing config) are
+# cosign v2 flags: cosign v3 refuses --tlog-upload=false with its default
+# signing config. Fail before anything runs rather than mid-publish.
+require_cosign_v2() {
+  local out version
+  out="$("$COSIGN" version 2>&1)" || die "could not run ${COSIGN} version"
+  [[ "$out" =~ GitVersion:[[:space:]]*(v[0-9][^[:space:]]*) ]] \
+    || die "could not read the cosign version from ${COSIGN} version"
+  version="${BASH_REMATCH[1]}"
+  [[ "$version" == v2.* ]] \
+    || die "cosign ${version} at ${COSIGN} is not supported: this script needs cosign major version 2 (cosign v3 rejects --tlog-upload=false)"
+}
+
+# Prerequisites for any non---check run. A dry run checks the files and the
+# cosign version only and never opens the key; --yes also proves the host key
+# pairs with the committed cosign.pub, before anything is pushed.
 require_signing_prereqs() {
   [[ -x "$COSIGN" ]] || die "cosign not executable at ${COSIGN} (set COSIGN=<path>)"
+  require_cosign_v2
   [[ -f "$COSIGN_KEY" ]] || die "cosign key not found at ${COSIGN_KEY}"
   [[ -f "$COSIGN_PASSWORD_FILE" ]] || die "cosign password file not found at ${COSIGN_PASSWORD_FILE}"
   [[ "$(file_mode "$COSIGN_PASSWORD_FILE")" == 600 ]] || die "${COSIGN_PASSWORD_FILE} must be mode 600"
@@ -546,7 +560,7 @@ sign_and_attest_image() {
     [[ "$SKIP_SBOM" == "true" ]] && continue
     cdx="$work/sbom/${name}-${plat//\//-}.cdx.json"
     [[ -s "$cdx" ]] || die "missing SBOM ${cdx}"
-    cosign_keyed attest --type cyclonedx --predicate "$cdx" --tlog-upload=false --yes "${repo}@${child}" >/dev/null \
+    cosign_keyed attest --type cyclonedx --predicate "$cdx" --replace --tlog-upload=false --yes "${repo}@${child}" >/dev/null \
       || die "cosign attest failed for ${repo}@${child} (${plat})"
     "$COSIGN" verify-attestation --key "$pub" --insecure-ignore-tlog=true --type cyclonedx "${repo}@${child}" >/dev/null \
       || die "cosign verify-attestation failed for ${repo}@${child} (${plat})"
@@ -572,8 +586,14 @@ sign_and_attest_images() {
   [[ "$DRY_RUN" == "true" ]] && return 0
 
   require_cmd gh
-  # cosign pushes signatures with the docker credentials; log out on exit.
-  trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+  # cosign pushes signatures with the docker credentials. Log in to a private,
+  # throwaway docker config so the operator's own ghcr.io login (used to pull
+  # private images) is never overwritten or logged out; removing the dir drops
+  # the push credential, also when a step below dies.
+  local prev_docker_config="${DOCKER_CONFIG-}" had_docker_config="${DOCKER_CONFIG+set}"
+  SIGNING_DOCKER_CONFIG="$(mktemp -d)"
+  trap 'rm -rf "$SIGNING_DOCKER_CONFIG"' EXIT
+  export DOCKER_CONFIG="$SIGNING_DOCKER_CONFIG"
   gh auth token | docker login ghcr.io -u privos-ai --password-stdin >/dev/null \
     || die "docker login ghcr.io failed (gh token needs write:packages)"
   for entry in "${IMAGE_REFS[@]}"; do
@@ -581,7 +601,9 @@ sign_and_attest_images() {
     [[ "$ref_template" == ghcr.io/privos-ai/* ]] || continue
     sign_and_attest_image "$work" "$name" "$ref_template" "${RESOLVED_DIGEST[$name]}"
   done
-  docker logout ghcr.io >/dev/null 2>&1 || true
+  rm -rf "$SIGNING_DOCKER_CONFIG"
+  trap - EXIT
+  if [[ -n "$had_docker_config" ]]; then DOCKER_CONFIG="$prev_docker_config"; else unset DOCKER_CONFIG; fi
   log "cosign: ${n} images signed and verified against the committed cosign.pub"
 }
 
