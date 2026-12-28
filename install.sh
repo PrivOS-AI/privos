@@ -183,6 +183,17 @@ refuse_symlink() {
   return 0
 }
 
+# sandbox-proxy runs as root and creates <pool>/__control__ when it is missing,
+# root:root 0755; the board (uid 1001) then can never create its
+# project-operation-leases there. Create it, or repair one a root proxy already
+# made, with the pool's own owner before the stack starts. $1 = the pool dir.
+ensure_pool_control_dir() {
+  local ctl="$1/__control__"
+  refuse_symlink "$ctl"
+  mkdir -p "$ctl"
+  chown -h "$(stat -c '%u:%g' "$1")" "$ctl"
+}
+
 # Hostname (no scheme, no userinfo, no port, no path) from an absolute http(s) URL;
 # empty on anything without a scheme:// . Used to keep the publisher off the hub host.
 url_hostname() {
@@ -2270,6 +2281,7 @@ main() {
     # RustFS runs as uid/gid 10001 in its official image (compose.yml `user:`).
     chown 10001:10001 "$PRIVOS_DIR/data/rustfs"
     chown -R 1001:1001 "$PRIVOS_DIR/data/sandbox-board" "$PRIVOS_DIR/data/sandbox-proxy" "$PRIVOS_DIR/data/sandbox-pool"
+    ensure_pool_control_dir "$PRIVOS_DIR/data/sandbox-pool"
     # Hub (uid 1001) writes uploads and marketplace artifacts; the driver reads
     # apps/ as uid 1001 too and requires 0750 on it (compose-ssh-driver parity).
     chown 1001:1001 "$PRIVOS_DIR/data/hub-uploads" "$PRIVOS_DIR/data/hub-marketplace"

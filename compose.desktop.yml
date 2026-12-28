@@ -68,7 +68,7 @@ services:
         # chown -h / the -L guard: never follow a link a compromised service
         # planted (install.sh refuse_symlink parity).
         own() { find "$$2" ! -user "$${1%%:*}" -exec chown -h "$$1" {} +; }
-        for d in /v/hub-marketplace/apps /v/hub-lib/self-hosted; do
+        for d in /v/hub-marketplace/apps /v/hub-lib/self-hosted /v/sandbox-pool/__control__; do
           [ ! -L "$$d" ] || { echo "refusing: $$d is a symlink" >&2; exit 1; }
         done
         install -m 0400 -o 999 -g 999 /src/mongo-keyfile /v/mongo-keyfile/mongo-keyfile
@@ -77,6 +77,9 @@ services:
         chown 10001:10001 /v/rustfs
         own 1001:1001 /v/sandbox-board
         own 1001:1001 /v/sandbox-proxy
+        # the root sandbox-proxy would otherwise create __control__ root-owned
+        # and lock the board out of its project-operation-leases.
+        mkdir -p /v/sandbox-pool/__control__
         own 1001:1001 /v/sandbox-pool
         mkdir -p /v/hub-marketplace/apps /v/hub-lib/self-hosted
         chown -h 1001:1001 /v/hub-uploads /v/hub-marketplace /v/hub-marketplace/apps /v/hub-lib /v/hub-lib/self-hosted

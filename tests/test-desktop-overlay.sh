@@ -37,6 +37,11 @@ for svc in mongo rustfs hub sandbox-board sandbox-proxy weaviate app-cluster; do
     "$svc waits for privos-init"
 done
 
+init_cmd="$(q '.services["privos-init"].command | join("\n")')"
+assert_contains "$init_cmd" "mkdir -p /v/sandbox-pool/__control__
+own 1001:1001 /v/sandbox-pool" "privos-init creates __control__ before handing the pool to uid 1001"
+assert_contains "$init_cmd" "/v/sandbox-pool/__control__; do" "privos-init refuses a symlinked __control__"
+
 assert_eq "host" "$(q '.services["privos-netguard"].network_mode')" "netguard uses host networking"
 assert_contains "$(q '.services["privos-netguard"].cap_add | join(",")')" "NET_ADMIN" "netguard has NET_ADMIN"
 assert_eq "--loop|8556,8557,9000,30000-30999|10.20.0.0/16" "$(q '.services["privos-netguard"].command | join("|")')" \
