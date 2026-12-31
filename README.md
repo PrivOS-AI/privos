@@ -98,26 +98,23 @@ curl -fsSL https://github.com/PrivOS-AI/privos/releases/latest/download/install.
 #            --with-knowledge-vector  --without-app-cluster  --upgrade  --uninstall [--purge]
 ```
 
-**macOS and Linux arm64: install or upgrade `.445`.** The latest release is Linux amd64 only and
-refuses these hosts, so do not use the `releases/latest` link on them. The `.445` `install.sh` below
-installs `.445` by itself (no `--version` needed). These hosts move back to `releases/latest` when a
-multi-arch release ships.
-
-macOS 13+ (Apple Silicon or Intel; as your normal user, **no `sudo`**; Docker Desktop must be installed and running):
+**macOS** 13+ (Apple Silicon or Intel; as your normal user, **no `sudo`**; Docker Desktop must be installed and running):
 
 ```bash
-curl -fsSL https://github.com/PrivOS-AI/privos/releases/download/self-hosted-v7.15.42-tenant.445/install.sh -o install-445.sh
-bash install-445.sh --yes              # fresh install
-bash install-445.sh --upgrade --yes    # existing install
+curl -fsSL https://github.com/PrivOS-AI/privos/releases/latest/download/install.sh -o install.sh
+bash install.sh --yes              # fresh install
+bash install.sh --upgrade --yes    # existing install
 ```
 
-Linux arm64 (as root):
+**Linux arm64** (as root):
 
 ```bash
-curl -fsSL https://github.com/PrivOS-AI/privos/releases/download/self-hosted-v7.15.42-tenant.445/install.sh -o install-445.sh
-sudo bash install-445.sh --yes              # fresh install
-sudo bash install-445.sh --upgrade --yes    # existing install
+curl -fsSL https://github.com/PrivOS-AI/privos/releases/latest/download/install.sh -o install.sh
+sudo bash install.sh --yes              # fresh install
+sudo bash install.sh --upgrade --yes    # existing install
 ```
+
+An install that stayed on `.445` upgrades straight to the latest release. The database migration is one-way: take a backup first.
 
 **Windows** (x64 or ARM64; PowerShell; Docker Desktop with the WSL 2 backend must be installed):
 
@@ -130,8 +127,8 @@ irm https://github.com/PrivOS-AI/privos/releases/latest/download/install.ps1 | i
 | Platform | CPU | Status | Container runtime | Images | Data lives in |
 |---|---|---|---|---|---|
 | Linux (Ubuntu, Debian, RHEL family) | x86_64 | Beta | Docker Engine ≥ 24 with compose v2 (or `--install-docker`) | linux/amd64 | `/opt/privos/data` |
-| Linux (Ubuntu, Debian, RHEL family) | arm64 (e.g. Ampere, Graviton) | **Alpha**, `.445` for now | Docker Engine ≥ 24 with compose v2 (or `--install-docker`) | linux/arm64, native | `/opt/privos/data` |
-| macOS 13+ | Apple Silicon and Intel | **Alpha**, `.445` for now | Docker Desktop ≥ 4.30, memory ≥ 6 GB (8 GB recommended) | linux/arm64 natively on Apple Silicon (no Rosetta), linux/amd64 on Intel | Docker named volumes `privos-*` inside Docker Desktop; install dir `~/.privos` |
+| Linux (Ubuntu, Debian, RHEL family) | arm64 (e.g. Ampere, Graviton) | **Alpha** | Docker Engine ≥ 24 with compose v2 (or `--install-docker`) | linux/arm64, native | `/opt/privos/data` |
+| macOS 13+ | Apple Silicon and Intel | **Alpha** | Docker Desktop ≥ 4.30, memory ≥ 6 GB (8 GB recommended) | linux/arm64 natively on Apple Silicon (no Rosetta), linux/amd64 on Intel | Docker named volumes `privos-*` inside Docker Desktop; install dir `~/.privos` |
 | Windows 10 22H2 / 11 (x64), Windows 11 (ARM64) | x64 and ARM64 (e.g. Snapdragon) | **Alpha** | Docker Desktop ≥ 4.30, WSL 2 backend (Hyper-V backend not supported), memory ≥ 6 GB (8 GB recommended) | linux/amd64 on x64, linux/arm64 natively on ARM64 | Docker named volumes `privos-*`; install dir `%LOCALAPPDATA%\PrivOS` |
 
 > **Alpha platforms.** Linux on x86_64 is the platform the hosted PrivOS fleet runs and the one we
